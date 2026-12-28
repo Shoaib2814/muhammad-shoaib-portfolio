@@ -1,0 +1,292 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum PublishStatus {
+  PUBLISHED
+  DRAFT
+}
+
+enum SkillCategory {
+  LANGUAGES_BACKEND
+  FRONTEND_MOBILE
+  AI_ML_CV
+  CYBERSECURITY
+  HARDWARE_IOT_TOOLS
+}
+
+enum JourneyCategory {
+  MILESTONE
+  PROJECT
+  EVENT
+  PHOTO
+  VIDEO
+}
+
+enum JourneyMediaType {
+  NONE
+  IMAGE
+  VIDEO
+  YOUTUBE
+}
+
+enum MediaKind {
+  IMAGE
+  VIDEO
+  YOUTUBE
+}
+
+model AdminUser {
+  id           String         @id @default(cuid())
+  email        String         @unique
+  name         String
+  passwordHash String
+  role         String         @default("OWNER")
+  avatarUrl    String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  sessions     AdminSession[]
+}
+
+model AdminSession {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model ProfileSetting {
+  id              String   @id @default("owner")
+  fullName        String
+  displayFirst    String
+  displayMiddle   String
+  displayLast     String
+  shortMonogram   String   @default("MS.")
+  eyebrow         String
+  roleLine        String
+  tagline         String
+  heroQuote       String
+  bio             String   @db.Text
+  careerObjective String   @db.Text
+  specialization  String
+  availability    String
+  targetRoles     String   @db.Text
+  location        String
+  email           String
+  phone           String
+  graduationYear  String
+  portraitUrl     String
+  avatarUrl       String
+  sectorCards     Json     @default("[]")
+  strengths       Json     @default("[]")
+  updatedAt       DateTime @updatedAt
+}
+
+model SocialLink {
+  id        String   @id @default(cuid())
+  platform  String   @unique
+  label     String
+  url       String
+  handle    String?
+  iconKey   String
+  isVisible Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Project {
+  id           String         @id @default(cuid())
+  slug         String         @unique
+  title        String
+  subtitle     String
+  category     String
+  shortDesc    String         @db.Text
+  problem      String?        @db.Text
+  solution     String?        @db.Text
+  architecture String?        @db.Text
+  impact       String?        @db.Text
+  role         String
+  period       String
+  techStack    String[]
+  thumbnailUrl String
+  liveUrl      String?
+  githubUrl    String?
+  isFeatured   Boolean        @default(false)
+  status       PublishStatus  @default(PUBLISHED)
+  sortOrder    Int            @default(0)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  images       ProjectImage[]
+  mediaItems   MediaItem[]
+
+  @@index([status, isFeatured, sortOrder])
+}
+
+model ProjectImage {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String
+  caption   String?
+  isCover   Boolean  @default(false)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([projectId, sortOrder])
+}
+
+model Skill {
+  id          String        @id @default(cuid())
+  name        String
+  category    SkillCategory
+  level       String        @default("Proficient")
+  description String?
+  isFeatured  Boolean       @default(false)
+  sortOrder   Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([category, sortOrder])
+}
+
+model Experience {
+  id         String        @id @default(cuid())
+  role       String
+  company    String
+  location   String
+  period     String
+  type       String
+  summary    String        @db.Text
+  highlights String[]
+  isCurrent  Boolean       @default(false)
+  status     PublishStatus @default(PUBLISHED)
+  sortOrder  Int           @default(0)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([status, sortOrder])
+}
+
+model Education {
+  id          String   @id @default(cuid())
+  degree      String
+  field       String
+  institution String
+  location    String
+  period      String
+  grade       String?
+  description String?  @db.Text
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Certification {
+  id            String   @id @default(cuid())
+  title         String
+  issuer        String
+  year          String
+  badgeLabel    String?
+  description   String?  @db.Text
+  credentialUrl String?
+  credentialId  String?
+  modules       String[]
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model JourneyPost {
+  id           String           @id @default(cuid())
+  title        String
+  category     JourneyCategory
+  dateLabel    String
+  sortDate     DateTime         @default(now())
+  summary      String           @db.Text
+  content      String           @db.Text
+  location     String?
+  mediaType    JourneyMediaType @default(NONE)
+  mediaUrl     String?
+  thumbnailUrl String?
+  status       PublishStatus    @default(PUBLISHED)
+  sortOrder    Int              @default(0)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  mediaItems   MediaItem[]
+
+  @@index([status, category, sortDate])
+}
+
+model MediaItem {
+  id            String       @id @default(cuid())
+  title         String
+  alt           String
+  caption       String?
+  kind          MediaKind
+  category      String       @default("General")
+  url           String
+  thumbnailUrl  String?
+  storageKey    String?
+  provider      String       @default("local")
+  mimeType      String?
+  sizeBytes     Int?
+  projectId     String?
+  project       Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  journeyPostId String?
+  journeyPost   JourneyPost? @relation(fields: [journeyPostId], references: [id], onDelete: SetNull)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([kind, createdAt])
+}
+
+model ResumeFile {
+  id           String   @id @default(cuid())
+  title        String
+  originalName String
+  storageKey   String
+  publicUrl    String
+  provider     String   @default("local")
+  mimeType     String   @default("application/pdf")
+  sizeBytes    Int
+  isActive     Boolean  @default(false)
+  uploadedAt   DateTime @default(now())
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String
+  message   String   @db.Text
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([isRead, createdAt])
+}
+
+model ActivityLog {
+  id          String   @id @default(cuid())
+  action      String
+  entityType  String
+  entityId    String?
+  description String
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+}
